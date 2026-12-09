@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { animate, svg } from '../lib/anime'
 import { useMotionOk } from '../lib/prefs'
 import { onFrame } from '../lib/scrollState'
+import { yarnState } from '../lib/yarnState'
 import { loop, smooth, type Pt } from '../lib/threadPath'
 import { LOOSE_END, LOOSE_POINTS, LOOSE_RADIUS, pxPerUnit, worldToPage } from '../lib/yarnAnchor'
 
@@ -25,6 +26,7 @@ export default function Thread() {
     let pts2: { x: number; y: number }[] = []
     let anim: ReturnType<typeof animate> | null = null
     let swatchKnit = false
+    let heroBottomY = 0
     let timer = 0
     let dead = false
 
@@ -55,6 +57,7 @@ export default function Thread() {
       stubEl.setAttribute('d', smooth(pts3))
 
       const E = toPage(LOOSE_END)
+      heroBottomY = document.querySelector('.hero')!.getBoundingClientRect().bottom - off.top
       const heroBottom = document.querySelector('.hero')!.getBoundingClientRect().bottom - off.top
       const pts: Pt[] = [E, { x: E.x + W * 0.1, y: E.y + 90 }, { x: W - edge - A * 0.2, y: heroBottom * 0.9 }, { x: W - edge, y: heroBottom + 40 }]
       let prevSide: 1 | -1 = 1 // 1 = right edge
@@ -115,7 +118,10 @@ export default function Thread() {
     let shown = -1
     const update = (force = false) => {
       if (!anim) return
-      const l = ok ? lengthForY(window.scrollY + window.innerHeight * 0.72) : len
+      const lScroll = lengthForY(window.scrollY + window.innerHeight * 0.72)
+      // unravelled yarn flows down the thread: the bead runs ahead of the scroll while you hold the ball
+      const lYarn = yarnState.u > 0.002 ? lengthForY(heroBottomY + window.innerHeight * 0.6 * yarnState.u) : 0
+      const l = ok ? Math.max(lScroll, lYarn) : len
       const p = Math.min(1, Math.max(0, l / len))
       if (!force && Math.abs(p - shown) < 0.0004) return
       shown = p

@@ -240,3 +240,14 @@ html[data-yarn='ready'] .thread-stub { opacity: 0; }
 @keyframes knit { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 html[data-motion='off'] .swatch.is-knit .knit-mask { animation: none; }
 @media (min-width: 1024px) { .work-heading .section-aside { margin-right: clamp(230px, 20vw, 290px); } }
+
+/* ---- hold to unravel ---- */
+.yarn-hold { position: absolute; inset: 8%; border-radius: 50%; z-index: 2; pointer-events: none; }
+.yarn-hold:focus-visible { outline: 3px solid var(--main); outline-offset: 6px; }
+.yarn-hint { position: absolute; left: 50%; top: 104%; z-index: 4; translate: -50% 6px; opacity: 0; pointer-events: none; white-space: nowrap;
+  font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--deep); background: var(--accent); border-radius: 100px; padding: 5px 14px;
+  transition: opacity .5s, translate .5s cubic-bezier(.2, .7, .2, 1); }
+.yarn-hint.is-on, .yarn-hold:focus-visible ~ .yarn-hint { opacity: 1; translate: -50% 0; }
+html[data-motion='on'] .yarn-hint.is-on { animation: hint-bob 2.4s ease-in-out infinite; }
+@keyframes hint-bob { 50% { translate: -50% -4px; } }
+.hero-yarn .yarn-canvas canvas { -webkit-user-select: none; user-select: none; }

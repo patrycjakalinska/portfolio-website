@@ -11,6 +11,8 @@ export default function YarnStage() {
   const [ready, setReady] = useState(false)
   const [visible, setVisible] = useState(true)
   const ok = useMotionOk()
+  const [hint, setHint] = useState(false)
+  const [msg, setMsg] = useState('')
 
   useEffect(() => {
     if (!canRunWebGL()) return
@@ -39,11 +41,24 @@ export default function YarnStage() {
     let dead = false
     import('../three/yarnScene').then(({ mountYarn }) => {
       if (dead || !host.current) return
-      handle.current = mountYarn(host.current, { low, still: !ok, active: visible, onReady: () => { setReady(true); document.documentElement.dataset.yarn = 'ready' } })
+      handle.current = mountYarn(host.current, { low, still: !ok, active: visible, onReady: () => { setReady(true); document.documentElement.dataset.yarn = 'ready' },
+        onUnravel: (ph) => {
+          if (ph === 'start') { setHint(false); try { localStorage.setItem('cy-unravelled', '1') } catch { /* ignore */ } }
+          if (ph === 'max') setMsg('Yarn unravelled. The thread follows it down the page.')
+          if (ph === 'rewound') setMsg('Yarn wound back up.')
+        } })
     })
     return () => { dead = true; handle.current?.dispose(); handle.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mount])
+  useEffect(() => {
+    if (!ready) return
+    let seen = false
+    try { seen = !!localStorage.getItem('cy-unravelled') } catch { /* ignore */ }
+    if (seen) return
+    const t = setTimeout(() => setHint(true), 2200)
+    return () => clearTimeout(t)
+  }, [ready])
   useEffect(() => { handle.current?.setActive(visible) }, [visible])
   useEffect(() => { handle.current?.setStill(!ok) }, [ok])
 
@@ -51,6 +66,16 @@ export default function YarnStage() {
     <div className="hero-yarn" id="yarn-stage" ref={box} data-gl={ready ? 'ready' : 'poster'}>
       <Photo src="/images/yarn.webp" alt="A ball of dusty pink yarn" eager width={480} height={489} />
       {mount && <div className="yarn-canvas" ref={host} />}
+      {mount && ready && (
+        <>
+          <button className="yarn-hold" aria-label="Unravel the yarn: hold Space or Enter" aria-describedby="yarn-hint"
+            onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); handle.current?.hold(true) } }}
+            onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') handle.current?.hold(false) }}
+            onBlur={() => handle.current?.hold(false)} />
+          <p id="yarn-hint" className={`yarn-hint ${hint ? 'is-on' : ''}`}>hold to unravel</p>
+          <span className="visually-hidden" role="status">{msg}</span>
+        </>
+      )}
     </div>
   )
 }
