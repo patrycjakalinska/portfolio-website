@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { clientProjects } from '../content'
+import { useWorkHover } from '../hooks/useWorkHover'
 import Dialog from './Dialog'
 import { Arrow, Label, Photo } from './Icons'
 
 export default function ClientWork() {
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState<number | null>(null)
+  const list = useRef<HTMLUListElement>(null)
+  useWorkHover(list)
   const item = open !== null ? clientProjects[open] : null
   return (
     <section id="work" className="section" aria-labelledby="work-title">
@@ -13,9 +16,9 @@ export default function ClientWork() {
         <div><Label>/01 — Client work</Label><h2 id="work-title" className="section-title" data-split>SELECTED WORK</h2></div>
         <p className="section-aside">A few things I’ve<br className="hide-sm" /> helped put together.</p>
       </div>
-      <ul className="work-list" data-work-list>
+      <ul className="work-list" ref={list} data-reveal>
         {clientProjects.map((p, i) => (
-          <li key={p.name} className={`work-item ${active === i ? 'is-preview' : ''}`} onMouseEnter={() => setActive(i)} data-reveal>
+          <li key={p.name} className={`work-item ${active === i ? 'is-preview' : ''}`} onMouseEnter={() => setActive(i)} >
             <button type="button" className="work-row" onFocus={() => setActive(i)} onClick={() => setOpen(i)} aria-label={`Open case study: ${p.name}, ${p.client}, ${p.year}`}>
               <span className="work-number" aria-hidden="true">0{i + 1}</span>
               <span className="work-name" data-scramble>{p.name}</span>

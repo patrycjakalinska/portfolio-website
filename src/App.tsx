@@ -1,3 +1,5 @@
+import { useMagnetic } from './hooks/useMagnetic'
+import { usePageMotion } from './hooks/usePageMotion'
 import About from './components/About'
 import ClientWork from './components/ClientWork'
 import Contact from './components/Contact'
@@ -8,6 +10,8 @@ import OffTheClock from './components/OffTheClock'
 import OwnProjects from './components/OwnProjects'
 
 export default function App() {
+  usePageMotion()
+  useMagnetic()
   return (
     <div className="site">
       <a className="skip-link" href="#main">Skip to content</a>
