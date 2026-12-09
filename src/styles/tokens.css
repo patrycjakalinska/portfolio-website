@@ -1,0 +1,41 @@
+@font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('/fonts/display.woff2') format('woff2');
+  font-weight: 800 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/mono.woff2') format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+/* Three colours only. Everything else is a tint/shade of these. */
+:root {
+  --bg: #2f4a3f;
+  --main: #f3ead3;
+  --accent: #f29cb7;
+
+  --deep: color-mix(in srgb, var(--bg) 62%, black);
+  --soft: color-mix(in srgb, var(--bg) 90%, var(--main));
+  --copy: color-mix(in srgb, var(--main) 79%, var(--bg)); /* >= 5:1 on --bg */
+  --line: color-mix(in srgb, var(--main) 32%, var(--bg));
+  --grain: 0.19;
+
+  --display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --gutter: clamp(24px, 4.4vw, 72px);
+  --thread-edge: 3.61%;
+  color-scheme: dark;
+}
+
+/* Contrast mode: plain cream on near-black, grain removed. */
+:root[data-contrast='high'] {
+  --bg: #0d0d0c;
+  --deep: #000;
+  --soft: #1a1a18;
+  --copy: var(--main);
+  --line: var(--main);
+  --grain: 0;
+}

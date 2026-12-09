@@ -1,0 +1,24 @@
+/* utilities that replace the Tailwind classes used in the Figma export */
+.header-nav { display: flex; align-items: center; gap: 24px; }
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.hide-sm { display: none; }
+.two-col { display: grid; grid-template-columns: 1fr; }
+.pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.about-grid { display: grid; gap: 40px; align-items: center; grid-template-columns: 1fr; }
+.about-copy { margin-top: 24px; display: grid; gap: 16px; }
+.section-label + .section-title { margin-top: 20px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.card-grid { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: 1fr; }
+.craft-grid { display: grid; gap: 32px; grid-template-columns: 1fr; }
+.featured-cta { margin-top: 28px; }
+.socials { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.dialog-copy { margin-block: 24px; }
+.dialog-img { width: 100%; height: auto; border-radius: 8px; margin-bottom: 8px; }
+.dialog-cta { margin-top: 24px; }
+.lightbox-title { font: 900 clamp(34px, 6vw, 56px)/1 var(--display); text-transform: uppercase; margin: 16px 0; }
+.lightbox-nav { display: flex; gap: 8px; margin-top: 16px; }
+.cursor-still { animation: none; }
+@media (min-width: 640px) { .hide-sm { display: inline; } .craft-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 768px) { .about-grid { grid-template-columns: 1fr 1fr; gap: 40px; } .two-col { grid-template-columns: 1fr 1fr; } .card-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) { .header-nav { gap: 32px; } .about-grid { gap: 80px; } }
+@media (max-width: 639px) { .header-actions { gap: 4px; } }
