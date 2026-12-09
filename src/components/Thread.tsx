@@ -83,7 +83,7 @@ export default function Thread() {
       lookup = []
       pts2 = []
       let best = -Infinity
-      const N = 400
+      const N = 140
       for (let i = 0; i <= N; i++) {
         const l = (i / N) * len, p = path.getPointAtLength(l)
         best = Math.max(best, p.y)
@@ -127,7 +127,12 @@ export default function Thread() {
       if (knit !== swatchKnit) { swatchKnit = knit; document.querySelector('.swatch')?.classList.toggle('is-knit', knit) }
     }
 
-    const schedule = () => { if (dead) return; clearTimeout(timer); timer = window.setTimeout(build, 250) }
+    const schedule = () => {
+      if (dead) return
+      clearTimeout(timer)
+      // build in idle time so it never lands in the middle of the hero knit-in
+      timer = window.setTimeout(() => ('requestIdleCallback' in window ? window.requestIdleCallback(build, { timeout: 1200 }) : build()), 250)
+    }
     const ro = new ResizeObserver(schedule)
     ro.observe(site)
     window.addEventListener('resize', schedule)
