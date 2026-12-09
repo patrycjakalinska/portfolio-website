@@ -1,10 +1,10 @@
 import { Color, MeshStandardMaterial } from 'three'
 
-export interface YarnUniforms { uTime: { value: number }; uIntro: { value: number }; uBurst: { value: number }; uCream: { value: Color } }
+export interface YarnUniforms { uTime: { value: number }; uIntro: { value: number }; uBurst: { value: number }; uUnwind: { value: number }; uCream: { value: Color } }
 
 /** Matte yarn: standard PBR + fuzz noise, fibre stripes, fresnel rim, intro winding and burst. */
 export function createYarnMaterial(color = '#F29CB7', cream = '#F3EAD3') {
-  const uniforms: YarnUniforms = { uTime: { value: 0 }, uIntro: { value: 1 }, uBurst: { value: 0 }, uCream: { value: new Color(cream) } }
+  const uniforms: YarnUniforms = { uTime: { value: 0 }, uIntro: { value: 1 }, uBurst: { value: 0 }, uUnwind: { value: 0 }, uCream: { value: new Color(cream) } }
   const m = new MeshStandardMaterial({ color, roughness: 1, metalness: 0 })
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
@@ -25,9 +25,10 @@ export function createYarnMaterial(color = '#F29CB7', cream = '#F3EAD3') {
         transformed += normalize(position) * uBurst * (0.05 + 0.22 * hash(aSeed * 13.0 + aT * 5.0)) * sin(aT * 12.0 + uTime * 9.0 + aSeed * 6.0);`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uIntro; uniform vec3 uCream; varying float vSeed; varying float vT;`)
+        uniform float uIntro; uniform float uUnwind; uniform vec3 uCream; varying float vSeed; varying float vT;`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        if (vT > uIntro * 1.25 - vSeed * 0.25) discard;`)
+        if (vT > uIntro * 1.25 - vSeed * 0.25) discard;
+        if (vT > 1.0 - uUnwind * (0.3 + 0.6 * vSeed)) discard;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float twist = sin(vYarnUv.x * 5.0 + vYarnUv.y * 6.2831 * 2.0);
         diffuseColor.rgb *= 0.62 + 0.55 * vSeed + 0.12 * twist;`)
