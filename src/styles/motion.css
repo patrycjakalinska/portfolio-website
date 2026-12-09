@@ -42,3 +42,8 @@ html[data-motion='on'] .typed-text { animation: none; max-width: none; }
 /* cursor-follow preview */
 .floating-preview[data-follow='on'] { bottom: auto; right: auto; left: 0; top: 0; transform-origin: 0 0; opacity: 1; transition: opacity .2s; }
 .work-list:not(:hover) .floating-preview[data-follow='on'] { opacity: 0; }
+
+/* hero headline: CSS-only entrance so the LCP text never waits for JS */
+html[data-motion='on'] .hero-title span { animation: hero-line .95s cubic-bezier(.16,1,.3,1) both; }
+html[data-motion='on'] .hero-title span:nth-child(2) { animation-delay: .12s; }
+@keyframes hero-line { from { opacity: 0; translate: 0 28%; } }

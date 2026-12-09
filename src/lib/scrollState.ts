@@ -1,5 +1,5 @@
 // One shared scroll reader for the whole page: components read it, nobody re-listens.
-export const scroll = { y: 0, velocity: 0, max: 1, progress: 0, heroProgress: 0 }
+export const scroll = { y: 0, velocity: 0, heroProgress: 0 }
 type Cb = (dt: number) => void
 const subs = new Set<Cb>()
 let raf = 0
@@ -15,8 +15,6 @@ function loop(t: number) {
   prevY = y
   scroll.y = y
   scroll.velocity += (v - scroll.velocity) * Math.min(1, dt * 8)
-  scroll.max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
-  scroll.progress = Math.min(1, y / scroll.max)
   scroll.heroProgress = Math.min(1, y / Math.max(1, window.innerHeight * 0.9))
   subs.forEach((cb) => cb(dt))
   raf = requestAnimationFrame(loop)

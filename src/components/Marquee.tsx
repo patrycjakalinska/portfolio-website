@@ -10,11 +10,15 @@ export default function Marquee() {
     const el = track.current
     if (!el || !ok) return
     let x = 0
+    let seen = true
+    const io = new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting })
+    io.observe(el)
     let dir = -1
     let unit = el.scrollWidth / 4
     const ro = new ResizeObserver(() => { unit = el.scrollWidth / 4 })
     ro.observe(el)
     const off = onFrame((dt) => {
+      if (!seen) return
       const boost = Math.min(Math.abs(scroll.velocity) / 450, 5)
       if (Math.abs(scroll.velocity) > 80) dir = scroll.velocity > 0 ? -1 : 1
       x += dir * (60 + boost * 160) * dt
@@ -22,7 +26,7 @@ export default function Marquee() {
       if (x > 0) x -= unit
       el.style.transform = `translate3d(${x}px,0,0)`
     })
-    return () => { off(); ro.disconnect(); el.style.transform = '' }
+    return () => { off(); io.disconnect(); ro.disconnect(); el.style.transform = '' }
   }, [ok])
   return (
     <div className="marquee" role="img" aria-label="Code, knit, crochet, draw">

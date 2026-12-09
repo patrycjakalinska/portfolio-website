@@ -22,6 +22,7 @@ export default function Thread() {
 
     let len = 1
     let lookup: { y: number; l: number }[] = []
+    let pts2: { x: number; y: number }[] = []
     let anim: ReturnType<typeof animate> | null = null
     let swatchKnit = false
     let timer = 0
@@ -84,12 +85,14 @@ export default function Thread() {
       len = path.getTotalLength()
       // y→length table so the thread head tracks what is on screen
       lookup = []
+      pts2 = []
       let best = -Infinity
-      const N = 180
+      const N = 400
       for (let i = 0; i <= N; i++) {
         const l = (i / N) * len, p = path.getPointAtLength(l)
         best = Math.max(best, p.y)
         lookup.push({ y: best, l })
+        pts2.push({ x: p.x, y: p.y })
       }
       path.style.strokeDasharray = ''
       anim?.revert()
@@ -118,7 +121,8 @@ export default function Thread() {
       shown = p
       anim.seek(p * 1000)
       if (ok && p > 0.002 && p < 0.999) {
-        const pt = path.getPointAtLength(p * len)
+        const f = p * (pts2.length - 1), i0 = Math.floor(f), i1 = Math.min(pts2.length - 1, i0 + 1), k = f - i0
+        const pt = { x: pts2[i0].x + (pts2[i1].x - pts2[i0].x) * k, y: pts2[i0].y + (pts2[i1].y - pts2[i0].y) * k }
         dot.style.opacity = '1'
         dot.setAttribute('transform', `translate(${pt.x} ${pt.y})`)
       } else dot.style.opacity = '0'

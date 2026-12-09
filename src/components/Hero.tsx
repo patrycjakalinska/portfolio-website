@@ -12,7 +12,7 @@ export default function Hero() {
         <span>{site.tagline[0]}<br />{site.tagline[1]}</span>
       </div>
       <div className="hero-composition">
-        <h1 id="hero-title" className="hero-title" data-split><span>{l1}</span><span>{l2}</span></h1>
+        <h1 id="hero-title" className="hero-title"><span>{l1}</span><span>{l2}</span></h1>
         <YarnStage />
         <div className="hero-title hero-outline" aria-hidden="true"><span>{l1}</span><span>{l2}</span></div>
       </div>
