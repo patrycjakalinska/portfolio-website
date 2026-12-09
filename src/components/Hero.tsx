@@ -1,5 +1,6 @@
 import { site } from '../content'
-import { Photo, Spark } from './Icons'
+import { Spark } from './Icons'
+import YarnStage from './YarnStage'
 import TypedLine from './TypedLine'
 
 export default function Hero() {
@@ -12,9 +13,7 @@ export default function Hero() {
       </div>
       <div className="hero-composition">
         <h1 id="hero-title" className="hero-title" data-split><span>{l1}</span><span>{l2}</span></h1>
-        <div className="hero-yarn" id="yarn-stage">
-          <Photo src="/images/yarn.webp" alt="A ball of dusty pink yarn" eager width={360} height={360} />
-        </div>
+        <YarnStage />
         <div className="hero-title hero-outline" aria-hidden="true"><span>{l1}</span><span>{l2}</span></div>
       </div>
       <span className="hero-sticker sticker-left" aria-hidden="true">✳ MADE<br />BY HAND</span>
