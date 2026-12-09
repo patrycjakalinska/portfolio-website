@@ -6,7 +6,7 @@ export function useInView<T extends Element>(rootMargin = '0px') {
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin })
+    const io = new IntersectionObserver((es) => setInView(es[es.length - 1].isIntersecting), { rootMargin })
     io.observe(el)
     return () => io.disconnect()
   }, [rootMargin])

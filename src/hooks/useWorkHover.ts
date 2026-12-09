@@ -40,7 +40,14 @@ export function useWorkHover(list: RefObject<HTMLElement | null>) {
       }
       timers.set(el, requestAnimationFrame(tick))
     }
-    const over = (e: Event) => { const n = (e.target as HTMLElement).closest('.work-row')?.querySelector<HTMLElement>('[data-scramble]'); if (n) scramble(n) }
+    let lastRow: Element | null = null
+    const over = (e: Event) => {
+      const row = (e.target as HTMLElement).closest('.work-row')
+      if (row === lastRow) return
+      lastRow = row
+      const n = row?.querySelector<HTMLElement>('[data-scramble]')
+      if (n) scramble(n)
+    }
 
     root.addEventListener('pointermove', move)
     root.addEventListener('pointerleave', leave)

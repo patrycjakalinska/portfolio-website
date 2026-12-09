@@ -50,6 +50,8 @@ function Ball({ still, low, onReady }: { still: boolean; low: boolean; onReady: 
     }
   }, [gl, invalidate, still])
 
+  useEffect(() => { if (still) { uniforms.uIntro.value = 1; invalidate() } }, [still, uniforms, invalidate])
+
   useFrame((state, dtRaw) => {
     const g = group.current
     if (!g) return

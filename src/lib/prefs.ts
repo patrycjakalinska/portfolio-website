@@ -40,11 +40,14 @@ export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
 
 function subscribe(cb: () => void) {
   listeners.add(cb)
-  mqReduce?.addEventListener('change', emit)
-  return () => { listeners.delete(cb); mqReduce?.removeEventListener('change', emit) }
+  return () => { listeners.delete(cb) }
 }
 
-if (typeof window !== 'undefined') apply()
+if (typeof window !== 'undefined') {
+  apply()
+  mqReduce?.addEventListener('change', emit)
+  mqContrast?.addEventListener('change', () => { try { if (!localStorage.getItem(KEY)) { prefs = { ...prefs, contrast: !!mqContrast?.matches }; emit() } } catch { /* ignore */ } })
+}
 
 export const usePrefs = () => useSyncExternalStore(subscribe, () => snapshot, () => snapshot)
 const subReduce = (cb: () => void) => { mqReduce?.addEventListener('change', cb); return () => mqReduce?.removeEventListener('change', cb) }

@@ -20,7 +20,8 @@ export default function OffTheClock() {
           {types.map((t) => <button key={t.id} className="pill filter" aria-pressed={filter === t.id} onClick={() => { setFilter(filter === t.id ? null : t.id); setOpen(null) }}>{t.label}</button>)}
         </div>
       </div>
-      <ul className="craft-grid" aria-live="polite" data-reveal>
+      <p className="visually-hidden" role="status">Showing {shown.length} {shown.length === 1 ? 'piece' : 'pieces'}{filter ? `, filtered by ${filter}` : ''}</p>
+      <ul className="craft-grid" data-reveal>
         {shown.map((c, i) => (
           <li key={c.title} className="craft-card">
             <button type="button" className="craft-btn" onClick={() => setOpen(i)} aria-label={`Open photo: ${c.title}`}>

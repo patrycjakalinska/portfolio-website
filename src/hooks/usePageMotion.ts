@@ -26,7 +26,8 @@ export function usePageMotion() {
           sp = splitText(el, { lines: { wrap: 'clip' }, chars: true, accessible: true })
           sp.chars.forEach((c: HTMLElement) => { c.style.opacity = '0' })
           el.classList.add('is-split')
-          animate(sp.chars, { translateY: ['105%', '0%'], opacity: [0, 1], duration: 900, ease: 'outExpo', delay: stagger(hero ? 28 : 18) })
+          const a = animate(sp.chars, { translateY: ['105%', '0%'], opacity: [0, 1], duration: 900, ease: 'outExpo', delay: stagger(hero ? 28 : 18) })
+          cleanups.push(() => a.revert())
         }, { rootMargin: '0px 0px -12% 0px' })
         io.observe(el)
         cleanups.push(() => { io.disconnect(); sp?.revert(); el.classList.remove('is-split') })
@@ -39,7 +40,8 @@ export function usePageMotion() {
           const el = e.target as HTMLElement
           reveal.unobserve(el)
           el.classList.add('is-in')
-          animate(el, { opacity: [0, 1], translate: ['0px 40px', '0px 0px'], duration: 1000, ease: 'outCubic' })
+          const a = animate(el, { opacity: [0, 1], translate: ['0px 40px', '0px 0px'], duration: 1000, ease: 'outCubic' })
+          cleanups.push(() => a.revert())
         })
       }, { rootMargin: '0px 0px -8% 0px' })
       root.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => reveal.observe(el))
@@ -53,7 +55,8 @@ export function usePageMotion() {
         const io = new IntersectionObserver(([e]) => {
           if (!e.isIntersecting) return
           io.disconnect()
-          animate(pills, { opacity: [0, 1], translateY: [16, 0], scale: [0.9, 1], duration: 700, ease: 'outBack', delay: stagger(70) })
+          const a = animate(pills, { opacity: [0, 1], translateY: [16, 0], scale: [0.9, 1], duration: 700, ease: 'outBack', delay: stagger(70) })
+          cleanups.push(() => a.revert())
         }, { rootMargin: '0px 0px -10% 0px' })
         io.observe(list)
         cleanups.push(() => { io.disconnect(); pills.forEach((p) => { p.style.cssText = '' }) })
@@ -61,7 +64,7 @@ export function usePageMotion() {
     }
 
     const fonts = Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
-    fonts.then(run)
+    fonts.then(run).catch(() => { document.documentElement.dataset.motion = 'off' }) // never leave content hidden
     return () => { dead = true; cleanups.forEach((c) => c()) }
   }, [ok])
 }

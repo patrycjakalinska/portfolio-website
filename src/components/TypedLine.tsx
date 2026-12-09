@@ -30,7 +30,8 @@ export default function TypedLine({ phrases }: { phrases: string[] }) {
   }, [ok, phrases])
 
   return (
-    <div className="hero-typed" role="group" aria-label={`${phrases.join(', ')}`}>
+    <div className="hero-typed" aria-label={phrases.join(', ')}>
+      <span className="visually-hidden">{phrases.join(', ')}</span>
       <span aria-hidden="true">&gt; </span>
       <span className="typed-text" ref={text} aria-hidden="true">{phrases[0]}</span>
       <span className={`cursor ${ok ? '' : 'cursor-still'}`} aria-hidden="true">_</span>

@@ -25,8 +25,12 @@ export default function Thread() {
     let anim: ReturnType<typeof animate> | null = null
     let swatchKnit = false
     let timer = 0
+    let dead = false
 
     const build = () => {
+      if (dead) return
+      // the svg is absolutely positioned but still counts toward scrollHeight: collapse it before measuring
+      svgEl.style.width = '0px'; svgEl.style.height = '0px'
       const W = site.clientWidth
       const H = site.scrollHeight
       const sx = window.scrollX, sy = window.scrollY
@@ -122,17 +126,17 @@ export default function Thread() {
       if (knit !== swatchKnit) { swatchKnit = knit; document.querySelector('.swatch')?.classList.toggle('is-knit', knit) }
     }
 
-    const schedule = () => { clearTimeout(timer); timer = window.setTimeout(build, 250) }
+    const schedule = () => { if (dead) return; clearTimeout(timer); timer = window.setTimeout(build, 250) }
     const ro = new ResizeObserver(schedule)
     ro.observe(site)
     window.addEventListener('resize', schedule)
     document.fonts.ready.then(schedule)
     window.addEventListener('load', schedule, { once: true })
-    const off = onFrame(() => update())
+    const off = ok ? onFrame(() => update()) : () => {}
     if (!ok) update(true)
 
     return () => {
-      off(); ro.disconnect(); clearTimeout(timer)
+      dead = true; off(); ro.disconnect(); clearTimeout(timer)
       window.removeEventListener('resize', schedule); window.removeEventListener('load', schedule)
       anim?.revert()
     }

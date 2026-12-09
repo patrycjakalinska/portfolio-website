@@ -9,7 +9,9 @@ export function canRunWebGL(): boolean {
     const fine = window.matchMedia('(pointer: fine)').matches
     if (!wide && !fine) return false
     const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+    const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return !!gl
   } catch {
     return false
   }

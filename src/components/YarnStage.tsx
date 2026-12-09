@@ -25,7 +25,7 @@ export default function YarnStage() {
   useEffect(() => {
     const el = box.current
     if (!el) return
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting))
+    const io = new IntersectionObserver((es) => setVisible(es[es.length - 1].isIntersecting))
     io.observe(el)
     const vis = () => setVisible(!document.hidden && el.getBoundingClientRect().bottom > 0)
     document.addEventListener('visibilitychange', vis)
