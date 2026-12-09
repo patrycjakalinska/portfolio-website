@@ -2,9 +2,7 @@ import { useEffect, useRef } from 'react'
 import { animate, svg } from '../lib/anime'
 import { useMotionOk } from '../lib/prefs'
 import { onFrame } from '../lib/scrollState'
-import { yarnState } from '../lib/yarnState'
 import { loop, smooth, type Pt } from '../lib/threadPath'
-import { LOOSE_END, LOOSE_POINTS, LOOSE_RADIUS, pxPerUnit, worldToPage } from '../lib/yarnAnchor'
 
 const SECTIONS = ['about', 'work', 'projects', 'off-the-clock', 'contact']
 
@@ -26,7 +24,6 @@ export default function Thread() {
     let pts2: { x: number; y: number }[] = []
     let anim: ReturnType<typeof animate> | null = null
     let swatchKnit = false
-    let heroBottomY = 0
     let timer = 0
     let dead = false
 
@@ -43,21 +40,17 @@ export default function Thread() {
       const stage = document.getElementById('yarn-stage')!.getBoundingClientRect()
       const off = site.getBoundingClientRect()
       const rel = (p: Pt): Pt => ({ x: p.x - (off.left + sx), y: p.y - (off.top + sy) })
-      const toPage = (p: [number, number, number]) => rel(worldToPage(stage, sx, sy, p))
-
-      const ppu = pxPerUnit(stage)
+      const sw = mobile ? 2 : 2.6
       svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`)
       svgEl.style.width = `${W}px`; svgEl.style.height = `${H}px`
-      const sw = Math.max(2, LOOSE_RADIUS * 2 * ppu)
       path.style.strokeWidth = String(sw); stubEl.style.strokeWidth = String(sw)
       dot.setAttribute('r', String(sw * 1.7))
 
-      // stub (poster fallback): from the poster ball's edge to the loose end
-      const pts3 = LOOSE_POINTS.map(toPage)
-      stubEl.setAttribute('d', smooth(pts3))
-
-      const E = toPage(LOOSE_END)
-      heroBottomY = document.querySelector('.hero')!.getBoundingClientRect().bottom - off.top
+      // the strand leaves the small photo ball and trails off toward the page thread
+      const bw = stage.width, bc = rel({ x: stage.left + sx + bw / 2, y: stage.top + sy + stage.height / 2 })
+      const S0: Pt = { x: bc.x + bw * 0.22, y: bc.y + bw * 0.38 }
+      const E: Pt = { x: bc.x + bw * 0.95, y: bc.y + bw * 0.92 }
+      stubEl.setAttribute('d', smooth([S0, { x: bc.x + bw * 0.42, y: bc.y + bw * 0.62 }, { x: bc.x + bw * 0.7, y: bc.y + bw * 0.62 }, E]))
       const heroBottom = document.querySelector('.hero')!.getBoundingClientRect().bottom - off.top
       const pts: Pt[] = [E, { x: E.x + W * 0.1, y: E.y + 90 }, { x: W - edge - A * 0.2, y: heroBottom * 0.9 }, { x: W - edge, y: heroBottom + 40 }]
       let prevSide: 1 | -1 = 1 // 1 = right edge
@@ -119,9 +112,7 @@ export default function Thread() {
     const update = (force = false) => {
       if (!anim) return
       const lScroll = lengthForY(window.scrollY + window.innerHeight * 0.72)
-      // unravelled yarn flows down the thread: the bead runs ahead of the scroll while you hold the ball
-      const lYarn = yarnState.u > 0.002 ? lengthForY(heroBottomY + window.innerHeight * 0.6 * yarnState.u) : 0
-      const l = ok ? Math.max(lScroll, lYarn) : len
+      const l = ok ? lScroll : len
       const p = Math.min(1, Math.max(0, l / len))
       if (!force && Math.abs(p - shown) < 0.0004) return
       shown = p

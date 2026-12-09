@@ -15,7 +15,7 @@ Everything lives in `src/content.ts` (projects, crafts, about, contact). In `abo
 ## How it works
 - `src/three/`: procedural yarn ball (one merged geometry, custom fuzz/fibre shader), loaded lazily after idle; static poster otherwise.
 - `src/components/Thread.tsx`: SVG thread drawn by scroll, anchored to the 3D loose strand (`src/lib/yarnAnchor.ts`) and ending in the footer swatch.
-- **Hold the ball** (or press Space/Enter on it) to unravel the yarn; release to re-wind. Pull the loose strand to tug it. The ball also thins out as you scroll the hero.
+- The hero headline "MAKER BY NIGHT" is knitted live from the font's own glyph mask (stitches drawn row by row, frogged back as you scroll); the real text stays in the DOM. A small photo ball feeds the page thread.
 - The Loop & Purl phone is a working row counter (saved in localStorage).
 - Header has **Pause animations** and **High contrast** toggles (persisted). `prefers-reduced-motion` is honoured: static typing, still marquee and ball, fully drawn thread.
 - Mobile Lighthouse (local): performance 94, accessibility/best-practices/SEO 100.
