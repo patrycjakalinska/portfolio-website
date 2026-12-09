@@ -29,7 +29,7 @@
 .hero-yarn img { width: 100%; height: auto; }
 .hero-outline { color: transparent; -webkit-text-stroke: 1.5px var(--deep); position: absolute; inset: 0; z-index: 3; clip-path: circle(clamp(108px, 11.65vw, 174px) at 50% 51%); pointer-events: none; }
 .hero-outline span:last-child { color: var(--main); -webkit-text-stroke-width: .65px; }
-:root[data-contrast='high'] .hero-outline { color: var(--deep); }
+:root[data-contrast='high'] .hero-outline { -webkit-text-stroke-color: var(--main); }
 .hero-thread { width: 100%; height: 100%; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .hero-thread path { stroke: var(--accent); stroke-width: 1.65; }
 .mobile-thread { display: none; }
@@ -220,7 +220,7 @@
 
 /* ---- 3D yarn ---- */
 .hero-yarn { transform: translate(-50%, -50%); filter: none; }
-.hero-yarn > img { transform: rotate(-9deg); filter: drop-shadow(5px 13px 8px #20392f72) saturate(1.12); transition: opacity .6s; }
+.hero-yarn > img { transform: rotate(-9deg); transition: opacity .6s; }
 .hero-yarn .yarn-canvas { position: absolute !important; inset: -20% !important; width: 140% !important; height: 140% !important; opacity: 0; transition: opacity .6s; z-index: 1; }
 .hero-yarn[data-gl='ready'] .yarn-canvas { opacity: 1; }
 .hero-yarn[data-gl='ready'] > img { opacity: 0; }

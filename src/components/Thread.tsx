@@ -81,7 +81,7 @@ export default function Thread() {
       // y→length table so the thread head tracks what is on screen
       lookup = []
       let best = -Infinity
-      const N = 360
+      const N = 180
       for (let i = 0; i <= N; i++) {
         const l = (i / N) * len, p = path.getPointAtLength(l)
         best = Math.max(best, p.y)
@@ -122,13 +122,12 @@ export default function Thread() {
       if (knit !== swatchKnit) { swatchKnit = knit; document.querySelector('.swatch')?.classList.toggle('is-knit', knit) }
     }
 
-    const schedule = () => { clearTimeout(timer); timer = window.setTimeout(build, 120) }
+    const schedule = () => { clearTimeout(timer); timer = window.setTimeout(build, 250) }
     const ro = new ResizeObserver(schedule)
     ro.observe(site)
     window.addEventListener('resize', schedule)
     document.fonts.ready.then(schedule)
-    window.addEventListener('load', schedule)
-    build()
+    window.addEventListener('load', schedule, { once: true })
     const off = onFrame(() => update())
     if (!ok) update(true)
 

@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { animate, splitText, stagger } from '../lib/anime'
 import { useMotionOk } from '../lib/prefs'
 
 type Cleanup = () => void
@@ -12,23 +11,25 @@ export function usePageMotion() {
     let dead = false
     const cleanups: Cleanup[] = []
 
-    const run = () => {
+    const run = async () => {
+      const { animate, splitText, stagger } = await import('../lib/anime') // loaded on demand, off the critical path
       if (dead) return
       const root = document
 
-      // 1. headlines: per-letter rise inside a clipped line
+      // 1. headlines: per-letter rise inside a clipped line. Split lazily, only as each one nears the viewport.
       root.querySelectorAll<HTMLElement>('[data-split]').forEach((el) => {
-        const sp = splitText(el, { lines: { wrap: 'clip' }, chars: true, accessible: true })
-        sp.chars.forEach((c: HTMLElement) => { c.style.opacity = '0' })
-        el.classList.add('is-split')
+        let sp: ReturnType<typeof splitText> | null = null
         const hero = el.closest('.hero') !== null
-        const play = () => animate(sp.chars, {
-          translateY: ['105%', '0%'], opacity: [0, 1],
-          duration: 900, ease: 'outExpo', delay: stagger(hero ? 28 : 18),
-        })
-        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { play(); io.disconnect() } }, { rootMargin: '0px 0px -12% 0px' })
+        const io = new IntersectionObserver(([e]) => {
+          if (!e.isIntersecting) return
+          io.disconnect()
+          sp = splitText(el, { lines: { wrap: 'clip' }, chars: true, accessible: true })
+          sp.chars.forEach((c: HTMLElement) => { c.style.opacity = '0' })
+          el.classList.add('is-split')
+          animate(sp.chars, { translateY: ['105%', '0%'], opacity: [0, 1], duration: 900, ease: 'outExpo', delay: stagger(hero ? 28 : 18) })
+        }, { rootMargin: '0px 0px -12% 0px' })
         io.observe(el)
-        cleanups.push(() => { io.disconnect(); sp.revert(); el.classList.remove('is-split') })
+        cleanups.push(() => { io.disconnect(); sp?.revert(); el.classList.remove('is-split') })
       })
 
       // 2. sections fade + rise (individual `translate` property so CSS rotations on cards are untouched)

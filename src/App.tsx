@@ -1,5 +1,6 @@
 import { useMagnetic } from './hooks/useMagnetic'
 import { usePageMotion } from './hooks/usePageMotion'
+import { lazy, Suspense } from 'react'
 import About from './components/About'
 import ClientWork from './components/ClientWork'
 import Contact from './components/Contact'
@@ -8,7 +9,8 @@ import Hero from './components/Hero'
 import Marquee from './components/Marquee'
 import OffTheClock from './components/OffTheClock'
 import OwnProjects from './components/OwnProjects'
-import Thread from './components/Thread'
+
+const Thread = lazy(() => import('./components/Thread'))
 
 export default function App() {
   usePageMotion()
@@ -16,7 +18,7 @@ export default function App() {
   return (
     <div className="site">
       <a className="skip-link" href="#main">Skip to content</a>
-      <Thread />
+      <Suspense fallback={null}><Thread /></Suspense>
       <Header />
       <main id="main">
         <Hero />

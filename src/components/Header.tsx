@@ -11,7 +11,7 @@ export default function Header() {
       <nav aria-label="Main navigation" className="header-nav">
         {nav.map(([label, id]) => <a key={id} href={`#${id}`}>{label}</a>)}
       </nav>
-      <a className="monogram" href="#top" aria-label={`${site.name}, back to top`}>{site.monogram}<span aria-hidden="true">✳</span></a>
+      <a className="monogram" href="#top" aria-label={`${site.monogram}, ${site.name}: back to top`}>{site.monogram}<span aria-hidden="true">✳</span></a>
       <div className="header-actions">
         <a className="button magnetic" href={`mailto:${contact.email}`}>Say hi <Arrow /></a>
         <button className="contrast" aria-label="Pause animations" aria-pressed={paused} onClick={() => setPref('paused', !paused)} title="Pause animations">

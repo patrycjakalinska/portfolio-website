@@ -16,7 +16,7 @@ export default function YarnStage() {
   useEffect(() => {
     if (!canRunWebGL()) return
     let cancel = false
-    const go = () => { if (!cancel) setMount(true) }
+    const go = () => { if (!cancel) setTimeout(() => !cancel && setMount(true), 1200) }
     const start = () => ('requestIdleCallback' in window ? (window as Window).requestIdleCallback(go, { timeout: 2000 }) : setTimeout(go, 600))
     if (document.readyState === 'complete') start(); else window.addEventListener('load', start, { once: true })
     return () => { cancel = true }
@@ -35,7 +35,7 @@ export default function YarnStage() {
   const low = typeof window !== 'undefined' && !window.matchMedia('(min-width: 1024px)').matches
   return (
     <div className="hero-yarn" id="yarn-stage" ref={box} data-gl={ready ? 'ready' : 'poster'}>
-      <Photo src="/images/yarn.webp" alt="A ball of dusty pink yarn" eager width={360} height={360} />
+      <Photo src="/images/yarn.webp" alt="A ball of dusty pink yarn" eager width={480} height={489} />
       {mount && (
         <Suspense fallback={null}>
           <YarnScene active={visible} still={!ok} low={low} onReady={() => { setReady(true); document.documentElement.dataset.yarn = 'ready' }} />

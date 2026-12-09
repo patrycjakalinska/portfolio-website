@@ -24,7 +24,7 @@
 @media (max-width: 639px) { .header-actions { gap: 4px; } }
 
 /* ---- motion (only when data-motion=on) ---- */
-html[data-motion='on'] [data-split]:not(.is-split) { visibility: hidden; }
+html[data-motion='on'] [data-split]:not(.is-split) { opacity: 0; }
 html[data-motion='on'] [data-reveal]:not(.is-in) { opacity: 0; }
 .button, .pill.filter, .contrast, .scroll-badge, .email { transition: background .2s, color .2s, border-color .2s, scale .2s, translate .25s cubic-bezier(.2,.7,.2,1); }
 .button:hover, .contrast:hover, .pill.filter:hover { scale: 1.05; }

@@ -19,7 +19,7 @@ export default function Hero() {
       <span className="hero-sticker sticker-left" aria-hidden="true">✳ MADE<br />BY HAND</span>
       <span className="hero-sticker sticker-right" aria-hidden="true">100%<br />CURIOUS</span>
       <div className="hero-bottom">
-        <a className="scroll-badge magnetic" href="#about" aria-label="Scroll to About">
+        <a className="scroll-badge magnetic" href="#about" aria-label="SCROLL PULL THE THREAD, go to About">
           <svg viewBox="0 0 110 110" aria-hidden="true"><defs><path id="badge-circle" d="M55 55m-39 0a39 39 0 1 1 78 0a39 39 0 1 1-78 0" /></defs><text textLength="238"><textPath href="#badge-circle">SCROLL · PULL THE THREAD · </textPath></text></svg>
           <span aria-hidden="true">↓</span>
         </a>
