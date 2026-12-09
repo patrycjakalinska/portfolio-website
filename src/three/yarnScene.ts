@@ -1,11 +1,12 @@
 import {
-  ACESFilmicToneMapping, AmbientLight, BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, MathUtils, Mesh,
-  MeshStandardMaterial, PerspectiveCamera, Plane, Points, Raycaster, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer,
+  NeutralToneMapping, HemisphereLight, BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, MathUtils, Mesh,
+  MeshStandardMaterial, MeshPhysicalMaterial, PerspectiveCamera, Plane, Points, Raycaster, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { CAM, LOOSE_POINTS, LOOSE_RADIUS } from '../lib/yarnAnchor'
 import { scroll } from '../lib/scrollState'
 import { Rope } from './rope'
 import { buildYarn, QUALITY } from './yarnGeometry'
+import { createFibres } from './yarnFibres'
 import { createYarnMaterial } from './yarnMaterial'
 
 export interface YarnHandle { setActive(v: boolean): void; setStill(v: boolean): void; dispose(): void }
@@ -16,7 +17,7 @@ const RADIAL = 6
 export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
   let still = opts.still, active = opts.active, disposed = false
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
-  renderer.toneMapping = ACESFilmicToneMapping
+  renderer.toneMapping = NeutralToneMapping
   let maxDpr = opts.low ? 1.5 : 2
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr))
   const canvas = renderer.domElement
@@ -27,7 +28,7 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
   const scene = new Scene()
   const camera = new PerspectiveCamera(CAM.fov, 1, 0.1, 50)
   camera.position.set(0, 0, CAM.z)
-  scene.add(new AmbientLight(0xffffff, 0.38 * Math.PI))
+  scene.add(new HemisphereLight('#F3EAD3', '#7a5a62', 1.5))
   const key = new DirectionalLight('#F3EAD3', 2.1 * Math.PI); key.position.set(-3, 3.5, 4); scene.add(key)
   const rim = new DirectionalLight('#F29CB7', 1.5 * Math.PI); rim.position.set(4, -1, -3); scene.add(rim)
 
@@ -39,8 +40,11 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
   const { material, uniforms } = createYarnMaterial()
   ball.add(new Mesh(geo, material))
   const coreG = new SphereGeometry(0.9, 40, 28)
-  const coreM = new MeshStandardMaterial({ color: new Color('#F29CB7').multiplyScalar(0.78), roughness: 1 })
+  const coreM = new MeshStandardMaterial({ color: new Color('#F29CB7').multiplyScalar(0.72), roughness: 1 })
   ball.add(new Mesh(coreG, coreM))
+  const fib = createFibres(opts.low ? 1200 : 4500)
+  ball.add(fib.mesh)
+  const camObj = new Vector3()
   ball.rotation.set(0.35, 0.4, -0.16)
 
   // loose strand (verlet)
@@ -54,7 +58,7 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
   }
   const sGeo = new BufferGeometry()
   sGeo.setAttribute('position', new BufferAttribute(sPos, 3)); sGeo.setAttribute('normal', new BufferAttribute(sNor, 3)); sGeo.setIndex(sIdx)
-  const sMat = new MeshStandardMaterial({ color: '#F29CB7', roughness: 1 })
+  const sMat = new MeshPhysicalMaterial({ color: '#F29CB7', roughness: 1, sheen: 1, sheenRoughness: 0.8, sheenColor: new Color('#F8CCD8') })
   const strand = new Mesh(sGeo, sMat); strand.frustumCulled = false; scene.add(strand)
   const T = new Vector3(), Nn = new Vector3(), B = new Vector3(), REF = new Vector3(0, 0, 1)
   const writeStrand = () => {
@@ -185,6 +189,9 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
       uniforms.uBurst.value = Math.max(0, s.burst)
       rope.step(dt, s.t)
     }
+    camObj.copy(camera.position); ball.worldToLocal(camObj)
+    fib.mat.uniforms.uCam.value.copy(camObj); fib.mat.uniforms.uTime.value = s.t
+    fib.mat.uniforms.uBurst.value = uniforms.uBurst.value; fib.mat.uniforms.uVis.value = still ? 1 : (1 - scroll.heroProgress) * Math.min(1, s.intro * 1.6)
     writeStrand()
   }
   const frame = (t: number) => {
@@ -214,7 +221,7 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up)
       window.removeEventListener('pointermove', tilt)
-      geo.dispose(); material.dispose(); coreG.dispose(); coreM.dispose(); sGeo.dispose(); sMat.dispose(); haloGeo.dispose(); haloMat.dispose()
+      fib.geo.dispose(); fib.mat.dispose(); geo.dispose(); material.dispose(); coreG.dispose(); coreM.dispose(); sGeo.dispose(); sMat.dispose(); haloGeo.dispose(); haloMat.dispose()
       renderer.dispose(); renderer.forceContextLoss(); canvas.remove()
     },
   }
