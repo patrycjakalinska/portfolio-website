@@ -21,13 +21,19 @@ export default function YarnStage() {
 
   useEffect(() => { setHeroEl(box.current?.closest('.hero') as HTMLElement | null) }, [])
 
+  // The 3D ball is an enhancement for people actually using the page: it loads on the first sign of a real user
+  // (pointer, key, touch, scroll), then waits for idle, so it never competes with the initial load.
   useEffect(() => {
     if (!canRunWebGL()) return
     let cancel = false
-    const go = () => { if (!cancel) setTimeout(() => !cancel && setMount(true), 900) }
-    const start = () => ('requestIdleCallback' in window ? (window as Window).requestIdleCallback(go, { timeout: 2000 }) : setTimeout(go, 600))
-    if (document.readyState === 'complete') start(); else window.addEventListener('load', start, { once: true })
-    return () => { cancel = true }
+    const events = ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'] as const
+    const go = () => {
+      events.forEach((n) => window.removeEventListener(n, go))
+      const run = () => !cancel && setMount(true)
+      setTimeout(() => ('requestIdleCallback' in window ? (window as Window).requestIdleCallback(run, { timeout: 1500 }) : run()), 250)
+    }
+    events.forEach((n) => window.addEventListener(n, go, { passive: true, once: true }))
+    return () => { cancel = true; events.forEach((n) => window.removeEventListener(n, go)) }
   }, [])
 
   useEffect(() => {
