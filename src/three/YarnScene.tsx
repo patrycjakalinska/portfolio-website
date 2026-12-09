@@ -1,7 +1,8 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BufferAttribute, BufferGeometry, Color, Group, MathUtils, MeshStandardMaterial, Points, ShaderMaterial, SphereGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, Group, MathUtils, MeshStandardMaterial, Points, ShaderMaterial, SphereGeometry, TubeGeometry, Vector3 } from 'three'
 import { scroll } from '../lib/scrollState'
+import { LOOSE_POINTS, LOOSE_RADIUS } from '../lib/yarnAnchor'
 import { buildYarn, QUALITY } from './yarnGeometry'
 import { createYarnMaterial } from './yarnMaterial'
 
@@ -90,6 +91,16 @@ function Ball({ still, low, onReady }: { still: boolean; low: boolean; onReady: 
   )
 }
 
+/** the one strand that leaves the ball; the SVG thread continues from its tip */
+function LooseStrand() {
+  const { geo, mat } = useMemo(() => {
+    const curve = new CatmullRomCurve3(LOOSE_POINTS.map((p) => new Vector3(...p)), false, 'centripetal')
+    return { geo: new TubeGeometry(curve, 48, LOOSE_RADIUS, 8, false), mat: new MeshStandardMaterial({ color: '#F29CB7', roughness: 1 }) }
+  }, [])
+  useEffect(() => () => { geo.dispose(); mat.dispose() }, [geo, mat])
+  return <mesh geometry={geo} material={mat} />
+}
+
 /** loose fibres / sparkle dust drifting around the ball (desktop only) */
 function Halo({ count, still }: { count: number; still: boolean }) {
   const ref = useRef<Points>(null)
@@ -151,6 +162,7 @@ export default function YarnScene({ active, still, low, onReady }: Props) {
       <directionalLight position={[-3, 3.5, 4]} intensity={2.1} color="#F3EAD3" />
       <directionalLight position={[4, -1, -3]} intensity={1.5} color="#F29CB7" />
       <Ball still={still} low={low} onReady={onReady} />
+      <LooseStrand />
       {fibres > 0 && <Halo count={fibres} still={still} />}
       {!still && <Adaptive onDecline={() => { setDpr([1, 1]); setFibres((f) => Math.floor(f / 2)) }} />}
     </Canvas>

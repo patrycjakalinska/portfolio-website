@@ -38,7 +38,7 @@ export default function YarnStage() {
       <Photo src="/images/yarn.webp" alt="A ball of dusty pink yarn" eager width={360} height={360} />
       {mount && (
         <Suspense fallback={null}>
-          <YarnScene active={visible} still={!ok} low={low} onReady={() => setReady(true)} />
+          <YarnScene active={visible} still={!ok} low={low} onReady={() => { setReady(true); document.documentElement.dataset.yarn = 'ready' }} />
         </Suspense>
       )}
     </div>

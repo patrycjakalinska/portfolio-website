@@ -226,3 +226,17 @@
 .hero-yarn[data-gl='ready'] > img { opacity: 0; }
 .hero-yarn::before { content: ''; position: absolute; inset: 14% 4% -6% 10%; border-radius: 50%; background: radial-gradient(closest-side, #0a1a1260, transparent); filter: blur(10px); z-index: 0; opacity: 0; transition: opacity .6s; }
 .hero-yarn[data-gl='ready']::before { opacity: 1; }
+
+/* ---- thread ---- */
+.thread { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; overflow: visible; }
+.thread path { stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.thread-bead { fill: var(--accent); opacity: 0; }
+html[data-yarn='ready'] .thread-stub { opacity: 0; }
+.thread-stub { transition: opacity .5s; }
+.marquee::after, .side-thread { display: none; }
+.swatch { z-index: 1; opacity: .0; transition: opacity .6s; }
+.swatch.is-knit { opacity: 1; }
+.swatch.is-knit .knit-mask { animation: knit 1.6s steps(9) both; }
+@keyframes knit { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+html[data-motion='off'] .swatch.is-knit .knit-mask { animation: none; }
+@media (min-width: 1024px) { .work-heading .section-aside { margin-right: clamp(230px, 20vw, 290px); } }
