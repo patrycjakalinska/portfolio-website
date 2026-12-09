@@ -98,9 +98,16 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
     fibreMesh = new LineSegments(fg, fibreMat); fibreMesh.frustumCulled = false
     spin.add(yarnMesh, fibreMesh); geos.push(g, fg)
     spin.quaternion.setFromAxisAngle(new Vector3(0.3, 1, 0.2).normalize(), 0.8)
-    s.loaded = true
-    placeAtHome(); kick()
-    opts.onReady()
+    placeAtHome()
+    // compile shaders and upload the big buffers while still invisible, so revealing the canvas never stalls a frame
+    const reveal = () => {
+      if (disposed) return
+      s.loaded = true; step(0.016); renderer.render(scene, camera)
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!disposed) { opts.onReady(); kick() } }))
+    }
+    s.loaded = true; step(0.016); s.loaded = false
+    const rc = (renderer as unknown as { compileAsync?: (s: Scene, c: PerspectiveCamera) => Promise<void> }).compileAsync
+    if (rc) rc.call(renderer, scene, camera).then(reveal, reveal); else reveal()
   })
 
   // ---- layout (px world, origin = host centre, +y up) ----
@@ -108,12 +115,25 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
   const home = new Vector3(), pos = new Vector3(), vel = new Vector3(), tip = new Vector3(), root = new Vector3(), rootDir = new Vector3()
   let rope: Rope | null = null
   const fromCss = (x: number, y: number, out: Vector3) => out.set(x - W / 2, H / 2 - y, 0)
+  let laidOut = false
   const layout = () => {
     const st = opts.stage()
     const an = anchorFor(st)
+    const prevHome = home.clone(), prevR = R
     R = an.R
     fromCss(st.cx, st.cy, home)
     fromCss(st.cx + an.tip.x, st.cy + an.tip.y, tip)
+    // a resize must never snap the ball: carry it (and the strand) along with the layout shift
+    if (laidOut && rope && Math.abs(prevR - R) < 0.5) {
+      const dx = home.x - prevHome.x, dy = home.y - prevHome.y
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) { return }
+      pos.x += dx; pos.y += dy
+      for (const v of rope.p) { v.x += dx; v.y += dy }
+      for (const v of rope.prev) { v.x += dx; v.y += dy }
+      rope.tip.copy(tip); rope.floorY = -H / 2 + 5
+      return
+    }
+    laidOut = true
     ball.scale.setScalar(R)
     const r0 = new Vector3(home.x + an.root.x, home.y - an.root.y, 0)
     rope = new Rope(NODES, r0, tip, 2.6)
@@ -136,8 +156,9 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
     camera.aspect = W / H; camera.fov = FOV
     camera.position.set(0, 0, (H / 2) / Math.tan(MathUtils.degToRad(FOV / 2)))
     camera.updateProjectionMatrix()
+    const first = !laidOut
     layout()
-    if (!s.drag) placeAtHome()
+    if (first && !s.drag) placeAtHome()
     kick()
   }
   const ro = new ResizeObserver(resize); ro.observe(host)
@@ -160,6 +181,7 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
     e.preventDefault(); getSelection()?.removeAllRanges(); hero.style.userSelect = 'none'
     s.mode = m; s.drag = true; s.moved = 0; s.idle = 0
     const p = pointerWorld(e)
+    s.tx = pos.x; s.ty = pos.y // otherwise the ball would lunge toward (0,0) until the first move event
     if (m === 'ball') { s.ox = pos.x - p.x; s.oy = pos.y - p.y; s.wx = p.x; s.wy = p.y }
     else if (rope) { rope.grab = rope.nearest(p).i; rope.grabTarget.set(p.x, p.y, 0.4 * R) }
     hero.setPointerCapture(e.pointerId); hero.style.cursor = 'grabbing'; kick()
@@ -256,7 +278,7 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
       accT += dt; accN++
       if (accN >= 90) {
         adapted = true
-        if (accT / accN > 0.026 && maxDpr > 1) { maxDpr = 1; renderer.setPixelRatio(1); renderer.setSize(W, H, false) }
+        if (accT / accN > 0.034 && maxDpr > 1) { maxDpr = 1; renderer.setPixelRatio(1); renderer.setSize(W, H, false) }
       }
     }
     const busy = s.drag || vel.lengthSq() > 4 || Math.abs(s.squash) > 0.01 || Math.abs(s.squashV) > 0.01

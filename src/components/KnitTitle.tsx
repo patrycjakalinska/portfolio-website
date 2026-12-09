@@ -30,8 +30,8 @@ export default function KnitTitle({ text }: { text: string }) {
     let dead = false
     let stitches: Stitch[] = []
     let cellW = 0, cellH = 0, rows = ROWS, dpr = 1
-    let mask: HTMLCanvasElement | null = null
-    let shown = -1, target = 0, built = false, done = false
+    let mask: HTMLCanvasElement | null = null, cache: HTMLCanvasElement | null = null, inkTop = 0
+    let shown = -1, target = 0, built = false, done = false, cur = 0
     let start = 0, raf = 0, offFrame = () => {}
 
     const build = () => {
@@ -71,7 +71,7 @@ export default function KnitTitle({ text }: { text: string }) {
       for (let y = 0; y < m.height; y += 2) for (let x = 0; x < m.width; x += 6) if (px[(y * m.width + x) * 4 + 3] > 128) { minY = Math.min(minY, y); maxY = Math.max(maxY, y) }
       if (maxY <= minY) return
       minY /= dpr; maxY /= dpr
-      cellH = (maxY - minY) / ROWS; cellW = cellH * 0.92
+      cellH = (maxY - minY) / ROWS; cellW = cellH * 0.92; inkTop = minY
       const cols = Math.ceil(r.width / cellW)
       stitches = []
       let seed = 7
@@ -85,23 +85,25 @@ export default function KnitTitle({ text }: { text: string }) {
         if (n >= 1) stitches.push({ x: x0, y: y0, r: row, lean, tone, hair })
       }
       rows = ROWS
+      cache = document.createElement('canvas'); cache.width = canvas.width; cache.height = canvas.height
+      paintFull()
       built = true; shown = -1
-      draw(done ? target : 0)
+      draw(cur)
     }
 
-    const draw = (visibleRows: number) => {
-      if (!built) return
-      const rowsOn = Math.floor(visibleRows)
-      if (rowsOn === shown) return
-      shown = rowsOn
-      label.textContent = `ROW ${String(Math.min(rows, rowsOn)).padStart(2, '0')} / ${rows}`
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.lineCap = 'round'
+    const paintFull = () => {
+      const c = cache!.getContext('2d')!
+      const rv = rows, rowsFull = rows, frac = 0
+      c.setTransform(dpr, 0, 0, dpr, 0, 0)
+      c.clearRect(0, 0, canvas.width, canvas.height)
+      c.lineCap = 'round'
       const lw = cellW * 0.44
       // knit from the bottom row up
       for (const s of stitches) {
-        if (rows - 1 - s.r >= rowsOn) continue
+        const idx = rows - 1 - s.r // 0 = bottom row
+        if (idx >= Math.ceil(rv)) continue
+        const rowAlpha = idx < rowsFull ? 1 : frac // the row being knitted / frogged fades through
+        c.globalAlpha = rowAlpha
         const contrast = false
         const base = contrast ? MAIN : ACC
         const lit = mix(base, MAIN, contrast ? 0.1 : 0.2 + s.tone * 0.18)
@@ -112,30 +114,51 @@ export default function KnitTitle({ text }: { text: string }) {
         const R: [number, number, number, number] = [x + w * (0.9 + s.lean), y + h * 0.02, x + w * 0.5, y + h * 1.02]
         for (const [pass, col, wd, off] of [[0, shade, lw * 1.32, 0], [1, body, lw, 0], [2, lit, lw * 0.3, -lw * 0.14]] as const) {
           void pass
-          ctx.strokeStyle = col; ctx.lineWidth = wd
-          ctx.beginPath(); ctx.moveTo(L[0] + off, L[1]); ctx.lineTo(L[2] + off * 0.4, L[3]); ctx.stroke()
-          ctx.beginPath(); ctx.moveTo(R[0] + off, R[1]); ctx.lineTo(R[2] + off * 0.4, R[3]); ctx.stroke()
+          c.strokeStyle = col; c.lineWidth = wd
+          c.beginPath(); c.moveTo(L[0] + off, L[1]); c.lineTo(L[2] + off * 0.4, L[3]); c.stroke()
+          c.beginPath(); c.moveTo(R[0] + off, R[1]); c.lineTo(R[2] + off * 0.4, R[3]); c.stroke()
         }
         if (s.hair > 0.62) { // a stray fibre
-          ctx.strokeStyle = mix(base, MAIN, 0.5); ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(0.7, lw * 0.07)
-          ctx.beginPath(); ctx.moveTo(x + w * (0.2 + s.tone * 0.6), y + h * 0.3); ctx.lineTo(x + w * (0.2 + s.tone * 0.6) + (s.lean * 80), y + h * 0.05); ctx.stroke()
-          ctx.globalAlpha = 1
+          c.strokeStyle = mix(base, MAIN, 0.5); c.globalAlpha = rowAlpha * 0.55; c.lineWidth = Math.max(0.7, lw * 0.07)
+          c.beginPath(); c.moveTo(x + w * (0.2 + s.tone * 0.6), y + h * 0.3); c.lineTo(x + w * (0.2 + s.tone * 0.6) + (s.lean * 80), y + h * 0.05); c.stroke()
+          c.globalAlpha = rowAlpha
         }
       }
+      c.globalAlpha = 1
       // clip to the letterforms (soft 0.5px edge so it reads as yarn, not a cut-out)
       if (mask) {
-        ctx.setTransform(1, 0, 0, 1, 0, 0)
-        ctx.globalCompositeOperation = 'destination-in'
-        ctx.drawImage(mask, 0, 0)
-        ctx.globalCompositeOperation = 'source-over'
+        c.setTransform(1, 0, 0, 1, 0, 0)
+        c.globalCompositeOperation = 'destination-in'
+        c.drawImage(mask, 0, 0)
+        c.globalCompositeOperation = 'source-over'
+      }
+    }
+
+    // The full knit is painted once into `cache`; knitting in / frogging back is then just a cheap crop of it.
+    const draw = (visibleRows: number) => {
+      if (!built || !cache) return
+      const rv = Math.round(Math.max(0, Math.min(rows, visibleRows)) * 6) / 6 // sixths of a row: continuous to the eye
+      if (rv === shown) return
+      shown = rv; cur = visibleRows
+      const rowsFull = Math.floor(rv), frac = rv - rowsFull
+      label.textContent = `ROW ${String(Math.min(rows, Math.ceil(rv))).padStart(2, '0')} / ${rows}`
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      const yFull = Math.round((inkTop + (rows - rowsFull) * cellH) * dpr)
+      if (yFull < canvas.height) ctx.drawImage(cache, 0, yFull, canvas.width, canvas.height - yFull, 0, yFull, canvas.width, canvas.height - yFull)
+      if (frac > 0 && rowsFull < rows) {
+        const y0 = Math.round((inkTop + (rows - rowsFull - 1) * cellH) * dpr)
+        ctx.globalAlpha = frac
+        ctx.drawImage(cache, 0, y0, canvas.width, yFull - y0, 0, y0, canvas.width, yFull - y0)
+        ctx.globalAlpha = 1
       }
     }
 
     const tick = (t0: number) => {
       raf = 0
       if (!start) start = t0
-      const k = Math.min(1, (t0 - start) / 1500)
-      draw(k * ROWS)
+      const k = Math.min(1, (t0 - start) / 1700)
+      draw(ROWS * k * k * (3 - 2 * k)) // eased
       if (k < 1) raf = requestAnimationFrame(tick)
       else { done = true; target = ROWS; hero.classList.add('knit-done') }
     }
@@ -149,8 +172,8 @@ export default function KnitTitle({ text }: { text: string }) {
       // frog the stitches back as the hero scrolls away: the knitting becomes the page thread
       offFrame = onFrame(() => {
         if (!done) return
-        const v = Math.ceil(ROWS * (1 - 0.8 * scroll.heroProgress))
-        if (v !== target) { target = v; draw(v) }
+        const v = ROWS * (1 - 0.8 * scroll.heroProgress)
+        if (Math.abs(v - target) > 0.02) { target = v; draw(v) }
       })
     }
 

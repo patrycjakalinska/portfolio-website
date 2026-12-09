@@ -135,7 +135,13 @@ export default function Thread() {
       // build in idle time so it never lands in the middle of the hero knit-in
       timer = window.setTimeout(() => ('requestIdleCallback' in window ? window.requestIdleCallback(build, { timeout: 1200 }) : build()), 250)
     }
-    const ro = new ResizeObserver(schedule)
+    let lastW = site.clientWidth, lastH = site.scrollHeight
+    const ro = new ResizeObserver(() => {
+      // only a real layout change should rebuild (and so move) the thread
+      const w = site.clientWidth, h = site.scrollHeight
+      if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 3) return
+      lastW = w; lastH = h; schedule()
+    })
     ro.observe(site)
     window.addEventListener('resize', schedule)
     document.fonts.ready.then(schedule)

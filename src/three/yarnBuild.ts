@@ -10,8 +10,8 @@ export interface YarnData {
 export interface BuildOpts { step: number; radial: number; fibres: number; cover: [number, number]; maxPts: number }
 
 export const QUALITY: Record<'high' | 'mid', BuildOpts> = {
-  high: { step: 0.04, radial: 5, fibres: 9000, cover: [0.78, 0.985], maxPts: 24000 },
-  mid: { step: 0.048, radial: 4, fibres: 4500, cover: [0.7, 0.95], maxPts: 12000 },
+  high: { step: 0.04, radial: 5, fibres: 9000, cover: [0.5, 0.975], maxPts: 40000 },
+  mid: { step: 0.048, radial: 4, fibres: 4500, cover: [0.45, 0.94], maxPts: 22000 },
 }
 
 export const STRAND_R = 0.04 // overall strand radius (ball radius = 1)

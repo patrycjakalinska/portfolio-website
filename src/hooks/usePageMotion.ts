@@ -17,20 +17,28 @@ export function usePageMotion() {
       const root = document
 
       // 1. headlines: per-letter rise inside a clipped line. Split lazily, only as each one nears the viewport.
-      root.querySelectorAll<HTMLElement>('[data-split]').forEach((el) => {
+      const idle = (fn: () => void, delay: number) => window.setTimeout(() => ('requestIdleCallback' in window ? (window as Window).requestIdleCallback(fn, { timeout: 1500 }) : fn()), delay)
+      root.querySelectorAll<HTMLElement>('[data-split]').forEach((el, i) => {
         let sp: ReturnType<typeof splitText> | null = null
         const hero = el.closest('.hero') !== null
-        const io = new IntersectionObserver(([e]) => {
-          if (!e.isIntersecting) return
-          io.disconnect()
+        // splitting is the expensive part: do it in idle time up front, so scrolling a heading into view only plays the animation
+        const prep = () => {
+          if (sp || dead) return sp
           sp = splitText(el, { lines: { wrap: 'clip' }, chars: true, accessible: true })
           sp.chars.forEach((c: HTMLElement) => { c.style.opacity = '0' })
           el.classList.add('is-split')
-          const a = animate(sp.chars, { translateY: ['105%', '0%'], opacity: [0, 1], duration: 900, ease: 'outExpo', delay: stagger(hero ? 28 : 18) })
+          return sp
+        }
+        const t = idle(prep, 900 + i * 160)
+        const io = new IntersectionObserver(([e]) => {
+          if (!e.isIntersecting) return
+          io.disconnect()
+          const chars = prep()!.chars
+          const a = animate(chars, { translateY: ['105%', '0%'], opacity: [0, 1], duration: 900, ease: 'outExpo', delay: stagger(hero ? 28 : 18) })
           cleanups.push(() => a.revert())
         }, { rootMargin: '0px 0px -12% 0px' })
         io.observe(el)
-        cleanups.push(() => { io.disconnect(); sp?.revert(); el.classList.remove('is-split') })
+        cleanups.push(() => { clearTimeout(t); io.disconnect(); sp?.revert(); el.classList.remove('is-split') })
       })
 
       // 2. sections fade + rise (individual `translate` property so CSS rotations on cards are untouched)
