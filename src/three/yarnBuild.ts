@@ -7,11 +7,11 @@ export interface YarnData {
   pos: Float32Array; nrm: Float32Array; col: Float32Array; uv: Float32Array; idx: Uint32Array
   fibre: Float32Array; fibreCol: Float32Array
 }
-export interface BuildOpts { step: number; radial: number; fibres: number; layers: number }
+export interface BuildOpts { step: number; radial: number; fibres: number; cover: [number, number]; maxPts: number }
 
 export const QUALITY: Record<'high' | 'mid', BuildOpts> = {
-  high: { step: 0.03, radial: 5, fibres: 9000, layers: 3 },
-  mid: { step: 0.04, radial: 4, fibres: 4500, layers: 2.3 },
+  high: { step: 0.04, radial: 5, fibres: 9000, cover: [0.78, 0.985], maxPts: 24000 },
+  mid: { step: 0.048, radial: 4, fibres: 4500, cover: [0.7, 0.95], maxPts: 12000 },
 }
 
 export const STRAND_R = 0.04 // overall strand radius (ball radius = 1)
@@ -32,47 +32,60 @@ const rot = (v: V, k: V, ang: number): V => { // Rodrigues, k unit
 export function buildYarn(o: BuildOpts): YarnData {
   seedState = 1337
   const W = STRAND_R * 2
-  const total = (o.layers * 4 * Math.PI) / W // path length to cover the sphere `layers` times
-  const n = Math.floor(total / o.step)
 
   // ---- winding path ----
+  // Two shells are wound. For each band the next great circle is the one that crosses the most still-uncovered
+  // ball surface, and winding continues until the shell is (almost) fully covered, so no core ever shows through.
+  const M = 2600
+  const fib: V[] = Array.from({ length: M }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / M, rr = Math.sqrt(1 - y * y), th = i * 2.399963
+    return [Math.cos(th) * rr, y, Math.sin(th) * rr] as V
+  })
+  const cov = new Uint8Array(M)
+  let covered = 0
   const P: V[] = [], R: number[] = [], band: number[] = []
   let d: V = norm([rnd() - 0.5, rnd() - 0.5, rnd() - 0.5])
   let a: V = norm(cross(d, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]))
   let aTarget = a, e: V = norm(cross(a, d)), bandIdx = 0
   let wrapsLeft = 7 + rnd() * 4, wrapAng = 0, blend = 0
-  const axes: V[] = [a]
-  for (let i = 0; i < n; i++) {
-    const s = i / n
-    const r = 0.83 + 0.14 * s
-    const dth = o.step / r
-    // axis kept perpendicular to travel direction so we always follow a great circle
-    const aEff = norm([a[0] - d[0] * dot(a, d), a[1] - d[1] * dot(a, d), a[2] - d[2] * dot(a, d)])
-    d = norm(rot(d, aEff, dth))
-    P.push([d[0] * r, d[1] * r, d[2] * r]); R.push(r); band.push(bandIdx)
-    // precession: each wrap shifts the circle sideways by one strand width, so wraps lie side by side
-    a = norm(rot(a, e, dth * (W / r) / (2 * Math.PI)))
-    // ease toward a new axis once a band is finished
-    if (blend > 0) { blend--; a = norm([a[0] + (aTarget[0] - a[0]) * 0.08, a[1] + (aTarget[1] - a[1]) * 0.08, a[2] + (aTarget[2] - a[2]) * 0.08]) }
-    wrapAng += dth
-    if (wrapAng > Math.PI * 2) {
-      wrapAng -= Math.PI * 2; wrapsLeft--
-      if (wrapsLeft <= 0) {
-        wrapsLeft = 7 + rnd() * 4; bandIdx++
-        // next band: a great circle through here whose axis is as far as possible from the previous bands (even coverage)
-        let best: V = a, bestScore = -1
-        for (let c = 0; c < 14; c++) {
-          let cand = norm(cross(d, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]))
-          if (rnd() < 0.5) cand = [-cand[0], -cand[1], -cand[2]]
-          let score = 9
-          for (const ax of axes) score = Math.min(score, Math.acos(Math.min(1, Math.abs(dot(cand, ax)))))
-          if (score > bestScore) { bestScore = score; best = cand }
+  const shells: [number, number, number][] = [[o.cover[0], 0.86, 0.9], [o.cover[1], 0.94, 0.97]]
+  const half = Math.min(o.maxPts / 2, 1e9)
+  for (const [target, r0, r1] of shells) {
+    cov.fill(0); covered = 0
+    const limit = P.length + half
+    while (covered / M < target && P.length < limit) {
+      const r = r0 + (r1 - r0) * Math.min(1, covered / (M * target))
+      const dth = o.step / r
+      const aEff = norm([a[0] - d[0] * dot(a, d), a[1] - d[1] * dot(a, d), a[2] - d[2] * dot(a, d)])
+      d = norm(rot(d, aEff, dth))
+      P.push([d[0] * r, d[1] * r, d[2] * r]); R.push(r); band.push(bandIdx)
+      // mark the surface this strand now covers
+      const thr = Math.cos((STRAND_R * 1.05) / r)
+      for (let k = 0; k < M; k++) if (!cov[k] && dot(fib[k], d) > thr) { cov[k] = 1; covered++ }
+      // precession: each wrap shifts the circle sideways by one strand width, so wraps lie side by side
+      a = norm(rot(a, e, dth * (W / r) / (2 * Math.PI)))
+      if (blend > 0) { blend--; a = norm([a[0] + (aTarget[0] - a[0]) * 0.08, a[1] + (aTarget[1] - a[1]) * 0.08, a[2] + (aTarget[2] - a[2]) * 0.08]) }
+      wrapAng += dth
+      if (wrapAng > Math.PI * 2) {
+        wrapAng -= Math.PI * 2; wrapsLeft--
+        if (wrapsLeft <= 0) {
+          wrapsLeft = 7 + rnd() * 4; bandIdx++
+          // next band: the great circle through here whose belt covers the most uncovered surface
+          let best: V = a, bestScore = -1
+          for (let c = 0; c < 28; c++) {
+            let cand = norm(cross(d, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]))
+            if (rnd() < 0.5) cand = [-cand[0], -cand[1], -cand[2]]
+            let score = 0
+            for (let k = 0; k < M; k += 2) if (!cov[k] && Math.abs(dot(fib[k], cand)) < 0.3) score++
+            if (score > bestScore) { bestScore = score; best = cand }
+          }
+          aTarget = best; blend = 70
+          e = norm(cross(aTarget, d))
         }
-        aTarget = best; axes.push(best); blend = 70
-        e = norm(cross(aTarget, d))
       }
     }
   }
+  const n = P.length
 
   // ---- 3-ply tubes ----
   const PLIES = 3
@@ -94,7 +107,7 @@ export function buildYarn(o: BuildOpts): YarnData {
   for (let i = 0; i < n; i++) {
     if (i) arc += o.step
     const N = Ns[i], B = Bs[i], p = P[i]
-    const depth = Math.min(1, Math.max(0, (R[i] - 0.83) / 0.14))
+    const depth = Math.min(1, Math.max(0, (R[i] - 0.86) / 0.11))
     const bandTone = 0.94 + 0.08 * ((band[i] * 0.6180339) % 1)
     const slow = 0.96 + 0.06 * Math.sin(arc * 3.1 + band[i])
     for (let k = 0; k < PLIES; k++) {

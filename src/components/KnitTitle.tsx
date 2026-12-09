@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useMotionOk } from '../lib/prefs'
 import { onFrame, scroll } from '../lib/scrollState'
 
-const ROWS = 19
+const ROWS = 20
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`
 const ACC = hex('#F29CB7'), MAIN = hex('#F3EAD3'), BG = hex('#2F4A3F')
@@ -30,6 +30,7 @@ export default function KnitTitle({ text }: { text: string }) {
     let dead = false
     let stitches: Stitch[] = []
     let cellW = 0, cellH = 0, rows = ROWS, dpr = 1
+    let mask: HTMLCanvasElement | null = null
     let shown = -1, target = 0, built = false, done = false
     let start = 0, raf = 0, offFrame = () => {}
 
@@ -47,22 +48,31 @@ export default function KnitTitle({ text }: { text: string }) {
       canvas.style.width = `${r.width}px`; canvas.style.height = `${r.height}px`
       canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr)
 
-      // glyph mask from the real font
-      const m = document.createElement('canvas'); m.width = Math.ceil(r.width); m.height = Math.ceil(r.height)
+      // glyph mask from the real font, each character placed where the browser actually put it (kerning-exact)
+      const m = document.createElement('canvas'); m.width = canvas.width; m.height = canvas.height
       const mc = m.getContext('2d', { willReadFrequently: true })!
+      mc.scale(dpr, dpr)
       mc.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-      ;(mc as unknown as { letterSpacing: string }).letterSpacing = cs.letterSpacing
-      mc.textBaseline = 'alphabetic'
+      mc.textBaseline = 'alphabetic'; mc.fillStyle = '#000'
       const asc = mc.measureText(text).fontBoundingBoxAscent
-      mc.fillStyle = '#000'; mc.fillText(text, 0, asc)
+      const node = t.firstChild
+      if (!node || node.nodeType !== 3) return
+      const cr = document.createRange()
+      for (let i = 0; i < text.length; i++) {
+        if (text[i] === ' ') continue
+        cr.setStart(node, i); cr.setEnd(node, i + 1)
+        mc.fillText(text[i], cr.getBoundingClientRect().left - r.left, asc)
+      }
+      mask = m
       const px = mc.getImageData(0, 0, m.width, m.height).data
-      const hit = (x: number, y: number) => x >= 0 && y >= 0 && x < m.width && y < m.height && px[(Math.floor(y) * m.width + Math.floor(x)) * 4 + 3] > 128
+      const hit = (x: number, y: number) => { const X = Math.floor(x * dpr), Y = Math.floor(y * dpr); return X >= 0 && Y >= 0 && X < m.width && Y < m.height && px[(Y * m.width + X) * 4 + 3] > 128 }
 
       let minY = m.height, maxY = 0
-      for (let y = 0; y < m.height; y += 2) for (let x = 0; x < m.width; x += 4) if (hit(x, y)) { minY = Math.min(minY, y); maxY = Math.max(maxY, y) }
+      for (let y = 0; y < m.height; y += 2) for (let x = 0; x < m.width; x += 6) if (px[(y * m.width + x) * 4 + 3] > 128) { minY = Math.min(minY, y); maxY = Math.max(maxY, y) }
       if (maxY <= minY) return
+      minY /= dpr; maxY /= dpr
       cellH = (maxY - minY) / ROWS; cellW = cellH * 0.92
-      const cols = Math.ceil(m.width / cellW)
+      const cols = Math.ceil(r.width / cellW)
       stitches = []
       let seed = 7
       const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -70,7 +80,9 @@ export default function KnitTitle({ text }: { text: string }) {
         const x0 = c * cellW, y0 = minY + row * cellH
         let n = 0
         for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (hit(x0 + (a + 0.5) * cellW / 3, y0 + (b + 0.5) * cellH / 3)) n++
-        if (n >= 5) stitches.push({ x: x0, y: y0, r: row, lean: (rnd() - 0.5) * 0.16, tone: rnd(), hair: rnd() })
+        // any touch counts: the stitches are clipped to the glyph afterwards, so edges stay crisp and true to the type
+        const lean = (rnd() - 0.5) * 0.16, tone = rnd(), hair = rnd()
+        if (n >= 1) stitches.push({ x: x0, y: y0, r: row, lean, tone, hair })
       }
       rows = ROWS
       built = true; shown = -1
@@ -110,6 +122,13 @@ export default function KnitTitle({ text }: { text: string }) {
           ctx.globalAlpha = 1
         }
       }
+      // clip to the letterforms (soft 0.5px edge so it reads as yarn, not a cut-out)
+      if (mask) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.globalCompositeOperation = 'destination-in'
+        ctx.drawImage(mask, 0, 0)
+        ctx.globalCompositeOperation = 'source-over'
+      }
     }
 
     const tick = (t0: number) => {
@@ -138,8 +157,8 @@ export default function KnitTitle({ text }: { text: string }) {
     let timer = 0
     const resize = () => { clearTimeout(timer); timer = window.setTimeout(() => { if (!dead) build() }, 200) }
     document.fonts.ready.then(() => { if (!dead) go() })
-    window.addEventListener('resize', resize)
-    return () => { dead = true; cancelAnimationFrame(raf); clearTimeout(timer); offFrame(); window.removeEventListener('resize', resize) }
+    const ro = new ResizeObserver(resize); ro.observe(wrapEl)
+    return () => { ro.disconnect(); dead = true; cancelAnimationFrame(raf); clearTimeout(timer); offFrame(); }
   }, [ok, text])
 
   return (

@@ -67,7 +67,7 @@ export function mountYarn(host: HTMLElement, opts: Opts): YarnHandle {
         diffuseColor.rgb *= 0.9 + 0.2 * fn;`)
   }
   const coreMat = new MeshStandardMaterial({ color: new Color(ACCENT).multiplyScalar(0.26), roughness: 1 })
-  const core = new Mesh(new SphereGeometry(0.8, 48, 32), coreMat); core.castShadow = true; core.receiveShadow = true
+  const core = new Mesh(new SphereGeometry(0.82, 48, 32), coreMat); core.castShadow = true; core.receiveShadow = true
   spin.add(core)
   const fibreMat = new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false })
   let yarnMesh: Mesh | null = null, fibreMesh: LineSegments | null = null
