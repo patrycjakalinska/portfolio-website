@@ -241,7 +241,7 @@ html[data-motion='on'] .phone-confetti .bit { animation: bit-fly 1.3s cubic-bezi
 @keyframes bit-fly { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--r)); } }
 
 /* ---- hero v4: crisp day line, knitted night line, small photo ball ---- */
-.hero-yarn { position: absolute; z-index: 2; top: auto; bottom: -30%; left: auto; right: 2.5%; width: clamp(110px, 12vw, 190px); transform: none; min-width: 0; filter: drop-shadow(3px 8px 6px #14261e80); }
+.hero-yarn { position: absolute; z-index: 2; top: auto; bottom: -18%; left: auto; right: 3%; width: clamp(150px, 16vw, 250px); transform: none; min-width: 0; filter: drop-shadow(3px 8px 6px #14261e80); }
 .hero-yarn > img { transform: rotate(-9deg); }
 .hero-title .knit-line { position: relative; display: block; white-space: nowrap; }
 .hero-title .knit-text { font-style: normal; transition: color .4s; }
@@ -257,3 +257,9 @@ html[data-motion='on'] .phone-confetti .bit { animation: bit-fly 1.3s cubic-bezi
 :root[data-contrast='high'] .hero .knit-text { color: var(--main) !important; }
 @media (max-width: 1023px) { .hero-yarn { width: clamp(96px, 16vw, 150px); right: 5%; } }
 @media (max-width: 639px) { .hero-yarn { top: auto; width: 26vw; right: 6%; bottom: -140%; } }
+
+/* ---- interactive 3D yarn (covers the hero; the ball can be dragged anywhere inside it) ---- */
+.yarn-canvas { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .7s; }
+html[data-yarn='ready'] .yarn-canvas { opacity: 1; }
+.hero-yarn > img { transition: opacity .7s; }
+.hero-yarn[data-gl='ready'] > img { opacity: 0; }

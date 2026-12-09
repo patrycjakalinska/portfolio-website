@@ -3,6 +3,7 @@ import { animate, svg } from '../lib/anime'
 import { useMotionOk } from '../lib/prefs'
 import { onFrame } from '../lib/scrollState'
 import { loop, smooth, type Pt } from '../lib/threadPath'
+import { anchorFor } from '../lib/yarnAnchor'
 
 const SECTIONS = ['about', 'work', 'projects', 'off-the-clock', 'contact']
 
@@ -48,8 +49,9 @@ export default function Thread() {
 
       // the strand leaves the small photo ball and trails off toward the page thread
       const bw = stage.width, bc = rel({ x: stage.left + sx + bw / 2, y: stage.top + sy + stage.height / 2 })
-      const S0: Pt = { x: bc.x + bw * 0.22, y: bc.y + bw * 0.38 }
-      const E: Pt = { x: bc.x + bw * 0.95, y: bc.y + bw * 0.92 }
+      const an = anchorFor(stage)
+      const S0: Pt = { x: bc.x + an.root.x, y: bc.y + an.root.y }
+      const E: Pt = { x: bc.x + an.tip.x, y: bc.y + an.tip.y }
       stubEl.setAttribute('d', smooth([S0, { x: bc.x + bw * 0.42, y: bc.y + bw * 0.62 }, { x: bc.x + bw * 0.7, y: bc.y + bw * 0.62 }, E]))
       const heroBottom = document.querySelector('.hero')!.getBoundingClientRect().bottom - off.top
       const pts: Pt[] = [E, { x: E.x + W * 0.1, y: E.y + 90 }, { x: W - edge - A * 0.2, y: heroBottom * 0.9 }, { x: W - edge, y: heroBottom + 40 }]
